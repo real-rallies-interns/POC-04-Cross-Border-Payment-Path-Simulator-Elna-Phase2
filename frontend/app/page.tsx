@@ -6,7 +6,6 @@ import { fetchCountries, fetchSimulation, Country, SimulationResult } from "@/li
 import CorridorSelector from "@/components/CorridorSelector";
 import IntelligenceSidebar from "@/components/IntelligenceSidebar";
 
-// React Flow must be client-side only
 const PaymentFlowStage = dynamic(() => import("@/components/PaymentFlowStage"), { ssr: false });
 
 export default function Home() {
@@ -18,6 +17,8 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [activeHop, setActiveHop] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
 
   useEffect(() => {
     fetchCountries()
@@ -33,12 +34,18 @@ export default function Home() {
     try {
       const data = await fetchSimulation(from, to, amount);
       setResult(data);
+      setSidebarOpen(true);
     } catch {
       setError("Simulation failed — check backend connection.");
     } finally {
       setLoading(false);
     }
   }, [from, to, amount]);
+
+  const handleHopClick = useCallback((idx: number) => {
+    setActiveHop(activeHop === idx ? null : idx);
+    setSidebarOpen(true);
+  }, [activeHop]);
 
   const handleDownload = useCallback(() => {
     if (!result) return;
@@ -52,35 +59,27 @@ export default function Home() {
   }, [result, from, to, amount]);
 
   return (
-    <div
-      className="flex flex-col"
-      style={{ height: "100vh", background: "#030712", overflow: "hidden" }}
-    >
-      {/* Top Bar */}
+    <div style={{ height: "100vh", background: "#07050F", overflow: "hidden", position: "relative" }}>
+
+      {/* ── Top Header Bar ── */}
       <header
-        className="flex items-center justify-between px-5 py-2 border-b border-[#1F2937]"
-        style={{ background: "#0B1117", minHeight: 40 }}
+        className="flex items-center justify-between px-5 py-2 border-b"
+        style={{ background: "#220D4A", borderColor: "#2D1F5E", minHeight: 40, position: "relative", zIndex: 50 }}
       >
         <div className="flex items-center gap-3">
-          <span className="text-[10px] tracking-widest text-[#38BDF8] font-semibold uppercase">
-            ● REAL RAILS
+          <span className="text-[10px] tracking-widest font-semibold uppercase" style={{ color: "#A78BFA" }}>
+            ● INFOCREON
           </span>
-          <span className="text-[#1F2937]">/</span>
-          <span className="text-[10px] tracking-widest text-slate-500 uppercase">
-            Real Rails Intelligence
-          </span>
-          <span className="text-[#1F2937]">/</span>
-          <span className="text-[10px] tracking-widest text-slate-400 uppercase">
-            Payments Rail — Cross-Border Path Simulator
-          </span>
+          <span style={{ color: "#2D1F5E" }}>/</span>
+          <span className="text-[10px] tracking-widest text-slate-400 uppercase">Payments Rail — Cross-Border Path Simulator</span>
         </div>
         <div className="flex items-center gap-2">
           {result && (
             <>
-              <span className="text-[10px] text-slate-500 border border-[#1F2937] rounded px-2 py-0.5">
+              <span className="text-[10px] text-slate-500 border rounded px-2 py-0.5" style={{ borderColor: "#2D1F5E" }}>
                 {result.hops.length} Hops
               </span>
-              <span className="text-[10px] text-[#38BDF8] border border-[#38BDF8]/40 rounded px-2 py-0.5">
+              <span className="text-[10px] border rounded px-2 py-0.5" style={{ color: "#A78BFA", borderColor: "#A78BFA40" }}>
                 {result.from_name} → {result.to_name}
               </span>
             </>
@@ -88,144 +87,148 @@ export default function Home() {
           <span className="text-[10px] text-amber-400 border border-amber-900/50 rounded px-2 py-0.5">
             UTIL: SYNTHETIC
           </span>
+
+          {/* (i) Info Icon */}
+          <button
+            onClick={() => setShowInfo(!showInfo)}
+            className="w-6 h-6 rounded-full border flex items-center justify-center text-[11px] font-bold transition-all"
+            style={{
+              borderColor: showInfo ? "#A78BFA" : "#2D1F5E",
+              color: showInfo ? "#A78BFA" : "#64748B",
+              background: showInfo ? "#A78BFA15" : "transparent",
+            }}
+          >
+            i
+          </button>
+
+          {/* Metadata Modal */}
+          {showInfo && (
+            <div
+              className="absolute top-10 right-4 rounded-lg p-4 fade-in"
+              style={{ background: "#0D0A1A", border: "1px solid #2D1F5E", minWidth: 260, zIndex: 100 }}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[10px] tracking-widest uppercase" style={{ color: "#A78BFA" }}>Developer Signature</span>
+                <button onClick={() => setShowInfo(false)} className="text-slate-600 hover:text-slate-400 text-xs">✕</button>
+              </div>
+              <div className="space-y-2">
+                {[
+                  ["Architect", "Elna David"],
+                  ["Batch", "Batch 2 Interns"],
+                  ["PoC", "#04 — Cross-Border Payment Path Simulator"],
+                  ["Stack", "Next.js · FastAPI · Tailwind CSS · React Flow"],
+                  ["Rail", "Payments Rail"],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex items-start justify-between gap-4">
+                    <span className="text-[10px] text-slate-500 uppercase tracking-wider flex-shrink-0">{label}</span>
+                    <span className="text-[11px] text-slate-300 text-right">{value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </header>
 
       {/* Error Banner */}
       {error && (
-        <div className="bg-red-950 border-b border-red-900 px-5 py-2">
+        <div className="bg-red-950 border-b border-red-900 px-5 py-2" style={{ position: "relative", zIndex: 40 }}>
           <p className="text-red-400 text-xs">⚠ {error}</p>
         </div>
       )}
 
-      {/* Main Layout: 70/30 */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Main Stage 70% */}
-        <main className="flex flex-col border-r border-[#1F2937]" style={{ width: "70%" }}>
-          {/* Selector strip */}
-          <div className="p-4 border-b border-[#1F2937]" style={{ background: "#0B1117" }}>
-            <CorridorSelector
-              countries={countries}
-              from={from}
-              to={to}
-              amount={amount}
-              loading={loading}
-              onFrom={setFrom}
-              onTo={setTo}
-              onAmount={setAmount}
-              onSimulate={simulate}
-            />
+      {/* ── Main: 100% Full Screen Stage ── */}
+      <div style={{ height: "calc(100vh - 40px)", position: "relative" }}>
 
-            {/* Hop summary strip */}
-            {result && (
-              <div className="flex gap-2 overflow-x-auto pb-1 mt-2">
-                {result.hops.map((hop, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setActiveHop(activeHop === i ? null : i)}
-                    className={`flex-shrink-0 px-3 py-1.5 rounded text-[10px] border transition-all ${
-                      activeHop === i
-                        ? "border-[#38BDF8] text-[#38BDF8] bg-[#38BDF8]/10"
-                        : "border-[#1F2937] text-slate-500 hover:border-slate-600"
-                    }`}
-                  >
-                    <span className="font-semibold">{hop.role.split(" ")[0]}</span>{" "}
-                    <span className="opacity-60">{hop.country}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Flow Stage */}
-          <div className="flex-1 relative">
-            <PaymentFlowStage
-              hops={result?.hops ?? []}
-              activeHop={activeHop}
-              onHopClick={i => setActiveHop(activeHop === i ? null : i)}
-            />
-
-            {/* Active hop detail overlay */}
-            {result && activeHop !== null && result.hops[activeHop] && (
-              <div
-                className="absolute bottom-4 left-4 glass-card p-4 glow-cyan"
-                style={{ minWidth: 280, maxWidth: 360 }}
-              >
-                {(() => {
-                  const hop = result.hops[activeHop];
-                  return (
-                    <>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] tracking-widest text-[#38BDF8] uppercase">
-                          Hop {hop.hop_number} Detail
-                        </span>
-                        <button
-                          onClick={() => setActiveHop(null)}
-                          className="text-slate-600 hover:text-slate-400 text-xs"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                      <p className="text-sm font-semibold text-slate-200 mb-0.5">
-                        {hop.institution}
-                      </p>
-                      <p className="text-[10px] text-slate-500 mb-3">
-                        {hop.role} · {hop.swift_code}
-                      </p>
-                      <div className="grid grid-cols-3 gap-3 text-center">
-                        <div>
-                          <p className="text-[9px] text-slate-500 mb-0.5">Fee</p>
-                          <p className="text-sm text-red-400 font-bold">−${hop.fee_usd}</p>
-                        </div>
-                        <div>
-                          <p className="text-[9px] text-slate-500 mb-0.5">Delay</p>
-                          <p className="text-sm text-amber-400 font-bold">{hop.delay_hours}h</p>
-                        </div>
-                        <div>
-                          <p className="text-[9px] text-slate-500 mb-0.5">After Hop</p>
-                          <p className="text-sm text-[#38BDF8] font-bold">
-                            ${hop.amount_after_hop.toLocaleString()}
-                          </p>
-                        </div>
-                      </div>
-                      {hop.sanctions_flag === "MANUAL_REVIEW" && (
-                        <div className="mt-3 p-2 bg-red-950 rounded border border-red-900">
-                          <p className="text-[10px] text-red-400">
-                            ⚠ Compliance hold — payment queued for manual AML/sanctions review.
-                            Adds 24–48h to settlement time.
-                          </p>
-                        </div>
-                      )}
-                      <div className="mt-2 pt-2 border-t border-[#1F2937]">
-                        <div className="flex justify-between">
-                          <span className="text-[9px] text-slate-500">Cumulative Fee</span>
-                          <span className="text-[10px] text-red-400">
-                            ${hop.cumulative_fee_usd}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-[9px] text-slate-500">Cumulative Time</span>
-                          <span className="text-[10px] text-amber-400">
-                            {hop.cumulative_hours}h
-                          </span>
-                        </div>
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
-            )}
-          </div>
-        </main>
-
-        {/* Intelligence Sidebar 30% */}
-        <div style={{ width: "30%", background: "#0B1117" }}>
-          <IntelligenceSidebar
-            result={result}
+        {/* Corridor Selector — floating overlay */}
+        <div
+          className="absolute top-4 left-4 z-30"
+          style={{ width: 420 }}
+        >
+          <CorridorSelector
+            countries={countries}
+            from={from}
+            to={to}
+            amount={amount}
             loading={loading}
-            onDownload={handleDownload}
+            onFrom={setFrom}
+            onTo={setTo}
+            onAmount={setAmount}
+            onSimulate={simulate}
           />
+
+          {result && (
+            <div className="flex gap-2 overflow-x-auto pb-1 mt-2">
+              {result.hops.map((hop, i) => (
+                <button
+                  key={i}
+                  onClick={() => handleHopClick(i)}
+                  className="flex-shrink-0 px-3 py-1.5 rounded text-[10px] border transition-all"
+                  style={{
+                    borderColor: activeHop === i ? "#A78BFA" : "#2D1F5E",
+                    color: activeHop === i ? "#A78BFA" : "#64748B",
+                    background: activeHop === i ? "#A78BFA15" : "#07050F",
+                  }}
+                >
+                  <span className="font-semibold">{hop.role.split(" ")[0]}</span>{" "}
+                  <span className="opacity-60">{hop.country}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
+
+        {/* Full Screen Flow Stage */}
+        <PaymentFlowStage
+          hops={result?.hops ?? []}
+          activeHop={activeHop}
+          onHopClick={handleHopClick}
+        />
+
+        {/* Empty state */}
+        {!result && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none" style={{ zIndex: 5 }}>
+            <div className="text-8xl opacity-10" style={{ color: "#A78BFA" }}>↗</div>
+            <p className="text-slate-600 text-sm tracking-wider mt-4">Select a corridor and simulate to see the payment path</p>
+          </div>
+        )}
+
+        {/* ── Slide-over Intelligence Panel ── */}
+        {sidebarOpen && result && (
+          <div
+            className="absolute top-0 right-0 h-full slide-in"
+            style={{ width: 360, zIndex: 40, background: "#0D0A1A", borderLeft: "1px solid #2D1F5E" }}
+          >
+            {/* Close button */}
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="absolute top-3 right-3 w-6 h-6 rounded flex items-center justify-center text-xs transition-all"
+              style={{ color: "#64748B", background: "#07050F", border: "1px solid #2D1F5E" }}
+            >
+              ✕
+            </button>
+            <IntelligenceSidebar
+              result={result}
+              loading={loading}
+              onDownload={handleDownload}
+            />
+          </div>
+        )}
+
+        {/* Toggle sidebar button when result exists but panel is closed */}
+        {result && !sidebarOpen && (
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="absolute top-4 right-4 z-30 px-3 py-2 rounded text-[11px] font-semibold tracking-wider uppercase transition-all"
+            style={{
+              background: "#A78BFA",
+              color: "#07050F",
+              border: "none",
+            }}
+          >
+            ▶ Intelligence
+          </button>
+        )}
       </div>
     </div>
   );

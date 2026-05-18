@@ -19,9 +19,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               theme: {
                 extend: {
                   colors: {
-                    obsidian: '#030712',
-                    navy: '#0B1117',
-                    slate800: '#1F2937',
+                    primary: '#07050F',
+                    surface: '#0D0A1A',
+                    card: '#120F22',
+                    border: '#2D1F5E',
                   }
                 }
               }
